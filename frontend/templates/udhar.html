@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ shop_name }} – Udhar</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .udhar-layout { display: flex; flex-direction: column; height: 100vh; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 35px; height: 70px; background: rgba(18, 25, 50, 0.75); backdrop-filter: blur(40px); border-bottom: 1px solid rgba(245, 158, 11, 0.2); z-index: 100; }
+        .topbar .brand { font-size: 22px; font-weight: 700; color: var(--gold); }
+        .topbar-right { display: flex; align-items: center; gap: 25px; }
+        .user-greeting { text-align: right; }
+        .user-greeting .name { font-weight: 600; color: var(--text); font-size: 15px; }
+        .user-greeting .role { font-size: 12px; color: var(--gold); text-transform: capitalize; }
+        .icon-btn { background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; position: relative; }
+        .icon-btn:hover { color: var(--gold); border-color: var(--gold); }
+        .badge { position: absolute; top: -6px; right: -6px; background: var(--danger); color: white; font-size: 10px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .content-wrapper { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(30px); border-right: 1px solid rgba(245, 158, 11, 0.08); padding: 25px 15px; overflow-y: auto; }
+        .nav-section { margin-bottom: 25px; }
+        .nav-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-left: 15px; margin-bottom: 10px; }
+        .nav-link { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 12px; color: var(--text-muted); text-decoration: none; font-weight: 500; transition: all 0.3s; margin-bottom: 4px; font-size: 15px; }
+        .nav-link i { width: 20px; }
+        .nav-link:hover, .nav-link.active { background: rgba(245, 158, 11, 0.1); color: var(--gold-light); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .main-panel { flex: 1; overflow-y: auto; padding: 30px 40px; background: transparent; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .page-header h1 { font-size: 28px; font-weight: 700; color: var(--text); }
+        .filter-bar { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .filter-bar select { background: rgba(10, 16, 30, 0.9); border: 1px solid rgba(255,255,255,0.2); color: var(--text); padding: 10px 15px; border-radius: 10px; font-size: 14px; outline: none; cursor: pointer; }
+        .udhar-table { width: 100%; background: var(--bg-card); border-radius: 24px; overflow: hidden; border: 1px solid rgba(255,255,255,0.04); }
+        .udhar-table th { background: rgba(245, 158, 11, 0.08); color: var(--gold); padding: 16px 20px; text-align: left; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.7px; }
+        .udhar-table td { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 14px; }
+        .udhar-table tr:hover td { background: rgba(245, 158, 11, 0.04); }
+        .empty-row td { text-align: center; color: var(--text-muted); padding: 40px; font-style: italic; }
+        .quick-action-btn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: var(--gold); padding: 8px 18px; border-radius: 50px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+        .quick-action-btn:hover { background: var(--gold); color: #0f172a; }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status-pending { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .status-paid { background: rgba(52,211,153,0.15); color: #6ee7b7; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); z-index: 200; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-card { background: var(--bg-card); backdrop-filter: blur(40px); border: 1px solid var(--glass-border); border-radius: 24px; padding: 30px 35px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; box-shadow: 0 30px 60px rgba(0,0,0,0.7); animation: modalSlide 0.3s ease; }
+        @keyframes modalSlide { from { opacity: 0; transform: translateY(20px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .modal-header h2 { font-size: 24px; font-weight: 700; color: var(--gold); }
+        .close-modal { background: transparent; border: none; color: var(--text-muted); font-size: 28px; cursor: pointer; transition: 0.3s; }
+        .close-modal:hover { color: var(--danger); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(10, 16, 30, 0.8); color: var(--text); font-size: 15px; outline: none; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+        .notif-dropdown { display: none; position: absolute; top: 55px; right: 110px; width: 320px; background: rgba(15, 23, 42, 0.98); backdrop-filter: blur(30px); border: 1px solid var(--glass-border); border-radius: 16px; box-shadow: 0 25px 45px rgba(0,0,0,0.6); z-index: 150; padding: 15px 0; }
+        .notif-dropdown.active { display: block; }
+        .notif-dropdown-header { display: flex; justify-content: space-between; align-items: center; padding: 0 18px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 8px; }
+        .notif-dropdown-header span { font-weight: 700; color: var(--gold); }
+        .notif-dropdown-header button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; }
+        .notif-item { padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,0.03); cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
+        .notif-item:hover { background: rgba(245,158,11,0.05); }
+        .notif-item i { width: 20px; }
+        .notif-message { flex: 1; font-size: 13px; }
+        .notif-time { font-size: 11px; color: var(--text-muted); }
+        .notif-empty { padding: 20px; text-align: center; color: var(--text-muted); }
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 14px 20px; border-radius: 12px; backdrop-filter: blur(30px); box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-weight: 600; font-size: 14px; animation: slideIn 0.4s ease; display: flex; align-items: center; gap: 10px; }
+        .toast.success { background: rgba(52,211,153,0.2); border: 1px solid rgba(52,211,153,0.4); color: #6ee7b7; }
+        .toast.error { background: rgba(248,113,113,0.2); border: 1px solid rgba(248,113,113,0.4); color: #fca5a5; }
+        .toast.info { background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.4); color: var(--gold); }
+        @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .confirm-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); z-index: 300; align-items: center; justify-content: center; }
+        .confirm-overlay.active { display: flex; }
+        .confirm-card { background: var(--bg-card); backdrop-filter: blur(40px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 25px 30px; max-width: 380px; width: 90%; box-shadow: 0 25px 50px rgba(0,0,0,0.7); }
+        .confirm-card p { font-size: 15px; color: var(--text); margin-bottom: 25px; }
+        .confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+    <div class="udhar-layout">
+        <header class="topbar">
+            <div class="brand">⚡ {{ shop_name }}</div>
+            <div class="topbar-right">
+                <button class="icon-btn" id="notif-bell" style="position: relative;">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge" id="notif-count" style="display:none;">0</span>
+                </button>
+                <div class="user-greeting" id="user-info"><div class="name">Loading...</div><div class="role">--</div></div>
+                <button class="quick-action-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+            <div class="notif-dropdown" id="notif-dropdown">
+                <div class="notif-dropdown-header"><span>Notifications</span><button id="mark-all-read">Mark all read</button></div>
+                <div id="notif-list"></div>
+            </div>
+        </header>
+        <div class="content-wrapper">
+            <aside class="sidebar">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="/dashboard" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
+                    <a href="/inventory" class="nav-link"><i class="fas fa-cubes"></i> Inventory</a>
+                    <a href="/sales" class="nav-link"><i class="fas fa-shopping-cart"></i> Sales</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Management</div>
+                    <a href="/employees" class="nav-link"><i class="fas fa-users"></i> Employees</a>
+                    <a href="/udhar" class="nav-link active"><i class="fas fa-hand-holding-usd"></i> Udhar</a>
+                    <a href="/expenses" class="nav-link"><i class="fas fa-file-invoice-dollar"></i> Expenses</a>
+                    <a href="/salaries" class="nav-link"><i class="fas fa-money-check-alt"></i> Salaries</a>
+                    <a href="/returns" class="nav-link"><i class="fas fa-undo-alt"></i> Returns</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">More</div>
+                    <a href="/expired-products" class="nav-link"><i class="fas fa-archive"></i> Expired Archive</a>
+                    <a href="/all-notifications" class="nav-link"><i class="fas fa-bell"></i> All Notifications</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Reports & Settings</div>
+                    <a href="/reports" class="nav-link"><i class="fas fa-chart-bar"></i> Reports</a>
+                    <a href="/settings" class="nav-link"><i class="fas fa-cog"></i> Settings</a>
+                </div>
+            </aside>
+            <main class="main-panel">
+                <div class="page-header">
+                    <h1>💰 Udhar</h1>
+                    <div style="display: flex; gap: 15px;">
+                        <button class="quick-action-btn" id="download-pdf-btn"><i class="fas fa-file-pdf"></i> PDF</button>
+                        <button class="quick-action-btn" id="download-excel-btn"><i class="fas fa-file-excel"></i> Excel</button>
+                        <button class="quick-action-btn" id="add-udhar-btn"><i class="fas fa-plus-circle"></i> Add Udhar</button>
+                    </div>
+                </div>
+                <div class="filter-bar">
+                    <label style="color: var(--text-muted); margin-right: 10px;">Filter:</label>
+                    <select id="status-filter">
+                        <option value="">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="paid">Paid</option>
+                    </select>
+                </div>
+                <div class="udhar-table">
+                    <table>
+                        <thead><tr><th>Customer</th><th>Amount</th><th>Remaining</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="udhar-table-body"><tr class="empty-row"><td colspan="6">Loading udhar entries...</td></tr></tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add Udhar Modal -->
+    <div class="modal-overlay" id="add-udhar-modal">
+        <div class="modal-card">
+            <div class="modal-header"><h2>Add Udhar</h2><button class="close-modal" onclick="closeAddModal()">&times;</button></div>
+            <form id="add-udhar-form">
+                <div class="form-group"><label>Customer Name *</label><input type="text" id="udhar-customer" required></div>
+                <div class="form-group"><label>Amount *</label><input type="number" id="udhar-amount" required step="0.01" min="0.01"></div>
+                <div class="form-group"><label>Date (optional)</label><input type="datetime-local" id="udhar-date"></div>
+                <div class="form-group"><label>Notes</label><input type="text" id="udhar-notes"></div>
+                <button type="submit" class="quick-action-btn" style="width:100%; justify-content:center;"><i class="fas fa-save"></i> Save</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Partial Payment Modal -->
+    <div class="modal-overlay" id="payment-modal">
+        <div class="modal-card">
+            <div class="modal-header"><h2>Add Payment</h2><button class="close-modal" onclick="closePaymentModal()">&times;</button></div>
+            <form id="payment-form">
+                <input type="hidden" id="payment-udhar-id">
+                <div class="form-group"><label>Amount *</label><input type="number" id="payment-amount" required step="0.01" min="0.01"></div>
+                <div class="form-group"><label>Date (optional)</label><input type="datetime-local" id="payment-date"></div>
+                <div class="form-group"><label>Notes</label><input type="text" id="payment-notes"></div>
+                <button type="submit" class="quick-action-btn" style="width:100%; justify-content:center;"><i class="fas fa-check"></i> Pay</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast & Confirm -->
+    <div class="toast-container" id="toast-container"></div>
+    <div class="confirm-overlay" id="confirm-modal">
+        <div class="confirm-card">
+            <p id="confirm-message">Are you sure?</p>
+            <div class="confirm-actions">
+                <button class="quick-action-btn" style="background:transparent;border-color:var(--text-muted);color:var(--text-muted);" id="confirm-cancel">Cancel</button>
+                <button class="quick-action-btn" id="confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">Designed &amp; Maintained by Awais Ismail | Powered by Zenvora AI</div>
+
+    <script src="/static/js/notifications.js"></script>
+    <script>
+        const token = localStorage.getItem('access_token');
+        if (!token) { window.location.href = '/'; }
+        function logout() { localStorage.clear(); window.location.href = '/'; }
+        async function loadUserInfo() {
+            try { const res = await fetch('/api/v1/auth/me', { headers: { 'Authorization': `Bearer ${token}` }}); if (!res.ok) throw new Error('Failed'); const user = await res.json(); document.querySelector('#user-info .name').textContent = user.full_name; document.querySelector('#user-info .role').textContent = user.role; } catch (e) { logout(); }
+        }
+        function showToast(msg, type='info') { const container = document.getElementById('toast-container'); const toast = document.createElement('div'); toast.className = `toast ${type}`; toast.innerHTML = `<i class="fas ${type==='success'?'fa-check-circle':type==='error'?'fa-exclamation-circle':'fa-info-circle'}"></i> ${msg}`; container.appendChild(toast); setTimeout(() => toast.remove(), 4000); }
+        function customConfirm(msg) { return new Promise(resolve => { document.getElementById('confirm-message').innerHTML = msg; const overlay = document.getElementById('confirm-modal'); overlay.classList.add('active'); document.getElementById('confirm-ok').onclick = () => { overlay.classList.remove('active'); resolve(true); }; document.getElementById('confirm-cancel').onclick = () => { overlay.classList.remove('active'); resolve(false); }; }); }
+
+        async function loadUdhar() {
+            const status = document.getElementById('status-filter').value;
+            let url = '/api/v1/udhar/';
+            if (status) url += `?status=${status}`;
+            const tbody = document.getElementById('udhar-table-body');
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Loading...</td></tr>';
+            try {
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` }});
+                if (!res.ok) throw new Error('Failed');
+                const items = await res.json();
+                if (items.length === 0) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No udhar entries found.</td></tr>'; return; }
+                tbody.innerHTML = '';
+                items.forEach(u => {
+                    const row = document.createElement('tr');
+                    const date = new Date(u.date).toLocaleDateString('en-US');
+                    const statusClass = u.status === 'paid' ? 'status-paid' : 'status-pending';
+                    row.innerHTML = `
+                        <td>${escapeHtml(u.customer_name)}</td>
+                        <td>PKR ${parseFloat(u.amount).toFixed(2)}</td>
+                        <td>PKR ${parseFloat(u.remaining_amount).toFixed(2)}</td>
+                        <td>${date}</td>
+                        <td><span class="status-badge ${statusClass}">${u.status}</span></td>
+                        <td>
+                            ${u.status === 'pending' ? `
+                            <button class="quick-action-btn pay-btn" data-id="${u.id}" title="Partial Payment"><i class="fas fa-coins"></i></button>
+                            <button class="quick-action-btn mark-paid-btn" data-id="${u.id}" title="Mark Fully Paid"><i class="fas fa-check-double"></i></button>
+                            ` : ''}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                document.querySelectorAll('.pay-btn').forEach(btn => { btn.addEventListener('click', () => openPaymentModal(btn.dataset.id)); });
+                document.querySelectorAll('.mark-paid-btn').forEach(btn => { btn.addEventListener('click', () => markAsPaid(btn.dataset.id)); });
+            } catch(e) { tbody.innerHTML = `<tr class="empty-row"><td colspan="6">Error loading data.</td></tr>`; }
+        }
+
+        function closeAddModal() { document.getElementById('add-udhar-modal').classList.remove('active'); }
+        document.getElementById('add-udhar-btn').addEventListener('click', () => { document.getElementById('add-udhar-modal').classList.add('active'); });
+        document.getElementById('add-udhar-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                customer_name: document.getElementById('udhar-customer').value,
+                amount: parseFloat(document.getElementById('udhar-amount').value),
+                date: document.getElementById('udhar-date').value || null,
+                notes: document.getElementById('udhar-notes').value || null
+            };
+            try {
+                const res = await fetch('/api/v1/udhar/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify(data) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+                showToast('Udhar added', 'success');
+                closeAddModal();
+                document.getElementById('add-udhar-form').reset();
+                loadUdhar();
+            } catch(err) { showToast(err.message, 'error'); }
+        });
+
+        function openPaymentModal(udharId) { document.getElementById('payment-udhar-id').value = udharId; document.getElementById('payment-modal').classList.add('active'); }
+        function closePaymentModal() { document.getElementById('payment-modal').classList.remove('active'); }
+        document.getElementById('payment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const udharId = document.getElementById('payment-udhar-id').value;
+            const amount = parseFloat(document.getElementById('payment-amount').value);
+            const date = document.getElementById('payment-date').value || null;
+            const notes = document.getElementById('payment-notes').value || null;
+            try {
+                const res = await fetch(`/api/v1/udhar/${udharId}/payment`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ amount, payment_date: date, notes }) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Payment failed'); }
+                showToast('Payment recorded', 'success');
+                closePaymentModal();
+                document.getElementById('payment-form').reset();
+                loadUdhar();
+            } catch(err) { showToast(err.message, 'error'); }
+        });
+
+        async function markAsPaid(udharId) {
+            const confirmed = await customConfirm('Mark this udhar as fully paid?');
+            if (!confirmed) return;
+            try {
+                const res = await fetch(`/api/v1/udhar/${udharId}/mark-paid`, { method: 'PUT', headers: { 'Authorization': `Bearer ${token}` }});
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+                showToast('Udhar marked as paid', 'success');
+                loadUdhar();
+            } catch(err) { showToast(err.message, 'error'); }
+        }
+
+        async function downloadReport(format) {
+            try {
+                const res = await fetch('/api/v1/reports/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ report_type: "udhar", export_format: format }) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Download failed'); }
+                const blob = await res.blob(); const url = window.URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `udhar_report.${format === 'pdf' ? 'pdf' : 'xlsx'}`;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a); window.URL.revokeObjectURL(url);
+            } catch(err) { showToast(err.message, 'error'); }
+        }
+        document.getElementById('download-pdf-btn').onclick = () => downloadReport('pdf');
+        document.getElementById('download-excel-btn').onclick = () => downloadReport('excel');
+        document.getElementById('status-filter').addEventListener('change', loadUdhar);
+
+        function escapeHtml(text) { const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}; return text.replace(/[&<>"']/g, m => map[m]); }
+        document.addEventListener('DOMContentLoaded', () => { loadUserInfo(); loadUdhar(); initNotificationBell(); });
+    </script>
+</body>
+</html>

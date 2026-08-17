@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ shop_name }} – Inventory</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .inventory-layout { display: flex; flex-direction: column; height: 100vh; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 35px; height: 70px; background: rgba(18, 25, 50, 0.75); backdrop-filter: blur(40px); border-bottom: 1px solid rgba(245, 158, 11, 0.2); z-index: 100; }
+        .topbar .brand { font-size: 22px; font-weight: 700; color: var(--gold); }
+        .topbar-right { display: flex; align-items: center; gap: 25px; }
+        .user-greeting { text-align: right; }
+        .user-greeting .name { font-weight: 600; color: var(--text); font-size: 15px; }
+        .user-greeting .role { font-size: 12px; color: var(--gold); text-transform: capitalize; }
+        .icon-btn { background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s; position: relative; }
+        .icon-btn:hover { color: var(--gold); border-color: var(--gold); }
+        .badge { position: absolute; top: -6px; right: -6px; background: var(--danger); color: white; font-size: 10px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .content-wrapper { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(30px); border-right: 1px solid rgba(245, 158, 11, 0.08); padding: 25px 15px; overflow-y: auto; }
+        .nav-section { margin-bottom: 25px; }
+        .nav-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-left: 15px; margin-bottom: 10px; }
+        .nav-link { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 12px; color: var(--text-muted); text-decoration: none; font-weight: 500; transition: all 0.3s; margin-bottom: 4px; font-size: 15px; }
+        .nav-link i { width: 20px; }
+        .nav-link:hover, .nav-link.active { background: rgba(245, 158, 11, 0.1); color: var(--gold-light); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+        .main-panel { flex: 1; overflow-y: auto; padding: 30px 40px; background: transparent; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 10px; }
+        .page-header h1 { font-size: 28px; font-weight: 700; color: var(--text); }
+        .search-box { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; background: var(--bg-card); border-radius: 16px; padding: 10px 20px; border: 1px solid rgba(255,255,255,0.05); }
+        .search-box input { flex: 1; background: transparent; border: none; color: var(--text); font-size: 15px; outline: none; }
+        .search-box input::placeholder { color: var(--text-muted); }
+        .search-box select { background: rgba(10, 16, 30, 0.9); border: 1px solid rgba(255,255,255,0.2); color: var(--text); padding: 8px 15px; border-radius: 10px; font-size: 14px; outline: none; cursor: pointer; }
+        .product-table { width: 100%; background: var(--bg-card); border-radius: 24px; overflow: hidden; border: 1px solid rgba(255,255,255,0.04); }
+        .product-table th { background: rgba(245, 158, 11, 0.08); color: var(--gold); padding: 16px 20px; text-align: left; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.7px; }
+        .product-table td { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 14px; }
+        .product-table tr:hover td { background: rgba(245, 158, 11, 0.04); }
+        .empty-row td { text-align: center; color: var(--text-muted); padding: 40px; font-style: italic; }
+        .quick-action-btn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: var(--gold); padding: 12px 24px; border-radius: 50px; font-weight: 600; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 14px; }
+        .quick-action-btn:hover { background: var(--gold); color: #0f172a; }
+        .btn-small { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); z-index: 200; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-card { background: var(--bg-card); backdrop-filter: blur(40px); border: 1px solid var(--glass-border); border-radius: 24px; padding: 30px 35px; width: 90%; max-width: 700px; max-height: 80vh; overflow-y: auto; box-shadow: 0 30px 60px rgba(0,0,0,0.7); animation: modalSlide 0.3s ease; }
+        @keyframes modalSlide { from { opacity: 0; transform: translateY(20px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .modal-header h2 { font-size: 24px; font-weight: 700; color: var(--gold); }
+        .close-modal { background: transparent; border: none; color: var(--text-muted); font-size: 28px; cursor: pointer; transition: 0.3s; }
+        .close-modal:hover { color: var(--danger); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(10, 16, 30, 0.8); color: var(--text); font-size: 15px; outline: none; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+        .batch-table { width: 100%; border-collapse: collapse; margin-top: 20px; background: rgba(15, 23, 42, 0.5); border-radius: 14px; overflow: hidden; }
+        .batch-table th { background: rgba(245, 158, 11, 0.1); color: var(--gold); padding: 12px; font-size: 12px; text-transform: uppercase; }
+        .batch-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; }
+        .stock-badge { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+        .notif-dropdown { display: none; position: absolute; top: 55px; right: 110px; width: 320px; background: rgba(15, 23, 42, 0.98); backdrop-filter: blur(30px); border: 1px solid var(--glass-border); border-radius: 16px; box-shadow: 0 25px 45px rgba(0,0,0,0.6); z-index: 150; padding: 15px 0; }
+        .notif-dropdown.active { display: block; }
+        .notif-dropdown-header { display: flex; justify-content: space-between; align-items: center; padding: 0 18px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 8px; }
+        .notif-dropdown-header span { font-weight: 700; color: var(--gold); }
+        .notif-dropdown-header button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 12px; }
+        .notif-item { padding: 12px 18px; border-bottom: 1px solid rgba(255,255,255,0.03); cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 10px; }
+        .notif-item:hover { background: rgba(245,158,11,0.05); }
+        .notif-item i { width: 20px; }
+        .notif-message { flex: 1; font-size: 13px; }
+        .notif-time { font-size: 11px; color: var(--text-muted); }
+        .notif-empty { padding: 20px; text-align: center; color: var(--text-muted); }
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 14px 20px; border-radius: 12px; backdrop-filter: blur(30px); box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-weight: 600; font-size: 14px; animation: slideIn 0.4s ease; display: flex; align-items: center; gap: 10px; }
+        .toast.success { background: rgba(52,211,153,0.2); border: 1px solid rgba(52,211,153,0.4); color: #6ee7b7; }
+        .toast.error { background: rgba(248,113,113,0.2); border: 1px solid rgba(248,113,113,0.4); color: #fca5a5; }
+        .toast.info { background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.4); color: var(--gold); }
+        @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .confirm-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); z-index: 300; align-items: center; justify-content: center; }
+        .confirm-overlay.active { display: flex; }
+        .confirm-card { background: var(--bg-card); backdrop-filter: blur(40px); border: 1px solid var(--glass-border); border-radius: 20px; padding: 25px 30px; max-width: 380px; width: 90%; box-shadow: 0 25px 50px rgba(0,0,0,0.7); }
+        .confirm-card p { font-size: 15px; color: var(--text); margin-bottom: 25px; }
+        .confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+    </style>
+</head>
+<body>
+    <div class="inventory-layout">
+        <header class="topbar">
+            <div class="brand">⚡ {{ shop_name }}</div>
+            <div class="topbar-right">
+                <button class="icon-btn" id="notif-bell" style="position: relative;">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge" id="notif-count" style="display:none;">0</span>
+                </button>
+                <div class="user-greeting" id="user-info"><div class="name">Loading...</div><div class="role">--</div></div>
+                <button class="quick-action-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+            <div class="notif-dropdown" id="notif-dropdown">
+                <div class="notif-dropdown-header"><span>Notifications</span><button id="mark-all-read">Mark all read</button></div>
+                <div id="notif-list"></div>
+            </div>
+        </header>
+        <div class="content-wrapper">
+            <aside class="sidebar">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="/dashboard" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
+                    <a href="/inventory" class="nav-link active"><i class="fas fa-cubes"></i> Inventory</a>
+                    <a href="/sales" class="nav-link"><i class="fas fa-shopping-cart"></i> Sales</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Management</div>
+                    <a href="/employees" class="nav-link"><i class="fas fa-users"></i> Employees</a>
+                    <a href="/udhar" class="nav-link"><i class="fas fa-hand-holding-usd"></i> Udhar</a>
+                    <a href="/expenses" class="nav-link"><i class="fas fa-file-invoice-dollar"></i> Expenses</a>
+                    <a href="/salaries" class="nav-link"><i class="fas fa-money-check-alt"></i> Salaries</a>
+                    <a href="/returns" class="nav-link"><i class="fas fa-undo-alt"></i> Returns</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">More</div>
+                    <a href="/expired-products" class="nav-link"><i class="fas fa-archive"></i> Expired Archive</a>
+                    <a href="/all-notifications" class="nav-link"><i class="fas fa-bell"></i> All Notifications</a>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">Reports & Settings</div>
+                    <a href="/reports" class="nav-link"><i class="fas fa-chart-bar"></i> Reports</a>
+                    <a href="/settings" class="nav-link"><i class="fas fa-cog"></i> Settings</a>
+                </div>
+            </aside>
+            <main class="main-panel">
+                <div class="page-header">
+                    <h1>📦 Inventory</h1>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                        <button class="quick-action-btn" id="expiry-overview-btn"><i class="fas fa-clock"></i> Expiry Overview</button>
+                        <button class="quick-action-btn" id="manage-categories-btn"><i class="fas fa-tags"></i> Manage Categories</button>
+                        <button class="quick-action-btn" id="download-pdf-btn"><i class="fas fa-file-pdf"></i> PDF</button>
+                        <button class="quick-action-btn" id="download-excel-btn"><i class="fas fa-file-excel"></i> Excel</button>
+                        <button class="quick-action-btn" id="add-product-btn"><i class="fas fa-plus"></i> Add Product</button>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <i class="fas fa-search" style="color: var(--text-muted);"></i>
+                    <input type="text" id="search-input" placeholder="Search products by name...">
+                    <select id="category-filter"><option value="">All Categories</option></select>
+                </div>
+                <div class="product-table">
+                    <table>
+                        <thead><tr><th>Product Name</th><th>Category</th><th>Barcode</th><th>Total Stock</th><th>Actions</th></tr></thead>
+                        <tbody id="product-table-body"></tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Product Details Modal -->
+    <div class="modal-overlay" id="product-modal">
+        <div class="modal-card">
+            <div class="modal-header"><h2 id="modal-product-name"></h2><button class="close-modal" onclick="closeViewModal()">&times;</button></div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div class="modal-overlay" id="add-product-modal">
+        <div class="modal-card">
+            <div class="modal-header"><h2>Add Product</h2><button class="close-modal" onclick="closeAddProductModal()">&times;</button></div>
+            <form id="add-product-form">
+                <div class="form-group"><label>Product Name *</label><input type="text" id="product-name" required></div>
+                <div class="form-group"><label>Category *</label><select id="product-category" required></select></div>
+                <div class="form-group"><label>Barcode (optional)</label><input type="text" id="product-barcode"></div>
+                <div class="form-group"><label>PCT Code (optional)</label><input type="text" id="product-pct"></div>
+                <div class="form-group"><label>Batch Number (optional)</label><input type="text" id="product-batch"></div>
+                <div class="form-group"><label>Buying Price *</label><input type="number" id="product-buying-price" step="0.01" required></div>
+                <div class="form-group"><label>Quantity *</label><input type="number" id="product-quantity" required></div>
+                <div class="form-group"><label>Expiry Date *</label><input type="datetime-local" id="product-expiry" required></div>
+                <button type="submit" class="quick-action-btn" style="width:100%; justify-content:center;"><i class="fas fa-save"></i> Add Product</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Restock Modal -->
+    <div class="modal-overlay" id="restock-modal">
+        <div class="modal-card" style="max-width: 500px;">
+            <div class="modal-header"><h2>Restock Product</h2><button class="close-modal" onclick="closeRestockModal()">&times;</button></div>
+            <form id="restock-form">
+                <input type="hidden" id="restock-product-id">
+                <div class="form-group"><label>Batch Number (optional)</label><input type="text" id="restock-batch-number"></div>
+                <div class="form-group"><label>Buying Price *</label><input type="number" id="restock-buying-price" step="0.01" required></div>
+                <div class="form-group"><label>Quantity *</label><input type="number" id="restock-quantity" required></div>
+                <div class="form-group"><label>Expiry Date *</label><input type="datetime-local" id="restock-expiry" required></div>
+                <button type="submit" class="quick-action-btn" style="width:100%;"><i class="fas fa-dolly"></i> Restock</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Expiry Overview Modal -->
+    <div class="modal-overlay" id="expiry-modal">
+        <div class="modal-card" style="max-width: 900px;">
+            <div class="modal-header"><h2>🗓️ Expiry Overview (All Batches)</h2><button class="close-modal" onclick="closeExpiryModal()">&times;</button></div>
+            <div class="modal-body" id="expiry-modal-body">Loading...</div>
+        </div>
+    </div>
+
+    <!-- Manage Categories Modal -->
+    <div class="modal-overlay" id="categories-modal">
+        <div class="modal-card" style="max-width: 600px;">
+            <div class="modal-header"><h2>🏷️ Manage Categories</h2><button class="close-modal" onclick="closeCategoriesModal()">&times;</button></div>
+            <div class="form-group" style="display: flex; gap: 10px;">
+                <input type="text" id="new-category-name" placeholder="New category name" style="flex:1;">
+                <button class="quick-action-btn" id="add-category-btn" style="white-space: nowrap;"><i class="fas fa-plus"></i> Add</button>
+            </div>
+            <table class="batch-table" id="categories-table">
+                <thead><tr><th>Name</th><th>Actions</th></tr></thead>
+                <tbody id="categories-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Toast & Confirm -->
+    <div class="toast-container" id="toast-container"></div>
+    <div class="confirm-overlay" id="confirm-modal">
+        <div class="confirm-card">
+            <p id="confirm-message"></p>
+            <div class="confirm-actions">
+                <button class="quick-action-btn" style="background:transparent;border-color:var(--text-muted);color:var(--text-muted);" id="confirm-cancel">Cancel</button>
+                <button class="quick-action-btn" id="confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">Designed &amp; Maintained by Awais Ismail | Powered by Zenvora AI</div>
+
+    <script src="/static/js/notifications.js"></script>
+    <script>
+        const token = localStorage.getItem('access_token');
+        if (!token) { window.location.href = '/'; }
+        function logout() { localStorage.clear(); window.location.href = '/'; }
+        async function loadUserInfo() {
+            try { const res = await fetch('/api/v1/auth/me', { headers: { 'Authorization': `Bearer ${token}` }}); if (!res.ok) throw new Error('Failed'); const user = await res.json(); document.querySelector('#user-info .name').textContent = user.full_name; document.querySelector('#user-info .role').textContent = user.role; } catch(e) { logout(); }
+        }
+
+        function showToast(msg, type='info') { const container = document.getElementById('toast-container'); const toast = document.createElement('div'); toast.className = `toast ${type}`; toast.innerHTML = `<i class="fas ${type==='success'?'fa-check-circle':type==='error'?'fa-exclamation-circle':'fa-info-circle'}"></i> ${msg}`; container.appendChild(toast); setTimeout(() => toast.remove(), 4000); }
+        function customConfirm(msg) { return new Promise(resolve => { document.getElementById('confirm-message').innerHTML = msg; const overlay = document.getElementById('confirm-modal'); overlay.classList.add('active'); document.getElementById('confirm-ok').onclick = () => { overlay.classList.remove('active'); resolve(true); }; document.getElementById('confirm-cancel').onclick = () => { overlay.classList.remove('active'); resolve(false); }; }); }
+
+        async function loadCategoriesFilter() {
+            const res = await fetch('/api/v1/categories/', { headers: { 'Authorization': `Bearer ${token}` }});
+            if (!res.ok) return;
+            const cats = await res.json();
+            const filterSel = document.getElementById('category-filter');
+            filterSel.innerHTML = '<option value="">All Categories</option>';
+            cats.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; filterSel.appendChild(o); });
+        }
+
+        async function loadProducts() {
+            const search = document.getElementById('search-input').value.trim();
+            const catId = document.getElementById('category-filter').value;
+            let url = `/api/v1/products/?skip=0&limit=500`;
+            if (search) url += `&search=${encodeURIComponent(search)}`;
+            if (catId) url += `&category_id=${catId}`;
+            const tbody = document.getElementById('product-table-body');
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Loading...</td></tr>';
+            try {
+                const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` }});
+                if (!res.ok) throw new Error('Failed');
+                const prods = await res.json();
+                if (prods.length === 0) { tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No products found.</td></tr>'; return; }
+                tbody.innerHTML = '';
+                prods.forEach(p => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.category_name || '--')}</td><td>${escapeHtml(p.barcode || '--')}</td><td>${p.total_stock}</td>
+                        <td>
+                            <button class="quick-action-btn view-product-btn" style="padding:5px 12px; font-size:12px;"><i class="fas fa-eye"></i> View</button>
+                            <button class="quick-action-btn restock-btn" style="padding:5px 12px; font-size:12px;" data-product-id="${p.id}" data-product-name="${escapeHtml(p.name)}"><i class="fas fa-dolly"></i></button>
+                        </td>`;
+                    row.querySelector('.view-product-btn').addEventListener('click', () => openViewModal(p.id, p.name, p.category_name || '', p.barcode || ''));
+                    row.querySelector('.restock-btn').addEventListener('click', (e) => openRestockModal(p.id, p.name));
+                    tbody.appendChild(row);
+                });
+            } catch(e) { tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Error loading.</td></tr>'; }
+        }
+
+        function escapeHtml(text) { const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}; return text.replace(/[&<>"']/g, m => map[m]); }
+
+        function closeViewModal() { document.getElementById('product-modal').classList.remove('active'); }
+        async function openViewModal(pid, pname, cname, bcode) {
+            const modal = document.getElementById('product-modal');
+            document.getElementById('modal-product-name').textContent = pname;
+            const body = document.getElementById('modal-body');
+            body.innerHTML = '<p style="color:var(--text-muted);">Loading details...</p>';
+            modal.classList.add('active');
+            try {
+                const res = await fetch(`/api/v1/batches/?product_id=${pid}&order_by=expiry_date`, { headers: { 'Authorization': `Bearer ${token}` }});
+                if (!res.ok) throw new Error('Failed');
+                const batches = await res.json();
+                let html = `<div class="detail-row"><span class="label">Category</span><span class="value">${escapeHtml(cname || '--')}</span></div>
+                <div class="detail-row"><span class="label">Barcode</span><span class="value">${escapeHtml(bcode || '--')}</span></div>
+                <div class="detail-row"><span class="label">Total Batches</span><span class="value">${batches.length}</span></div>`;
+                const totalStock = batches.reduce((s,b) => s + b.quantity_remaining, 0);
+                html += `<div class="detail-row"><span class="label">Total Stock</span><span class="value"><span class="stock-badge">${totalStock}</span></span></div>`;
+                if (batches.length > 0) {
+                    html += `<h4 style="margin-top:20px; color:var(--gold);">📦 Batches</h4><table class="batch-table"><thead><tr><th>Batch #</th><th>Buying Price</th><th>Qty</th><th>Expiry Date</th><th></th></tr></thead><tbody>`;
+                    batches.forEach(b => {
+                        const exp = new Date(b.expiry_date).toLocaleDateString('en-US');
+                        const today = new Date();
+                        const expObj = new Date(b.expiry_date);
+                        let style = '';
+                        if (expObj < today) style = 'color:var(--danger); font-weight:600;';
+                        else if ((expObj - today)/(1000*60*60*24) <= 3) style = 'color:var(--warning); font-weight:600;';
+                        html += `<tr style="${style}">
+                            <td>${escapeHtml(b.batch_number)}</td>
+                            <td>PKR ${parseFloat(b.buying_price).toFixed(2)}</td>
+                            <td>${b.quantity_remaining}</td>
+                            <td>${exp}</td>
+                            <td><button class="quick-action-btn btn-small remove-expired-btn" data-batch-id="${b.id}" style="color:var(--danger);">🗑️ Remove</button></td>
+                        </tr>`;
+                    });
+                    html += `</tbody></table>`;
+                } else { html += `<p style="margin-top:20px; color:var(--text-muted);">No batches found.</p>`; }
+                body.innerHTML = html;
+                document.querySelectorAll('.remove-expired-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const batchId = btn.dataset.batchId;
+                        const confirmed = await customConfirm('Archive this batch? It will be moved to expired records.');
+                        if (!confirmed) return;
+                        try {
+                            const res = await fetch(`/api/v1/expired-products/remove-batch/${batchId}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }});
+                            if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+                            showToast('Batch archived', 'success');
+                            openViewModal(pid, pname, cname, bcode);
+                        } catch(err) { showToast(err.message, 'error'); }
+                    });
+                });
+            } catch(e) { body.innerHTML = '<p style="color:var(--danger);">Failed to load details.</p>'; }
+        }
+
+        function closeRestockModal() { document.getElementById('restock-modal').classList.remove('active'); }
+        function openRestockModal(productId, productName) {
+            document.getElementById('restock-product-id').value = productId;
+            document.getElementById('restock-modal').classList.add('active');
+        }
+        document.getElementById('restock-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const productId = document.getElementById('restock-product-id').value;
+            const data = {
+                product_id: parseInt(productId),
+                batch_number: document.getElementById('restock-batch-number').value || null,
+                buying_price: parseFloat(document.getElementById('restock-buying-price').value),
+                quantity: parseInt(document.getElementById('restock-quantity').value),
+                expiry_date: document.getElementById('restock-expiry').value
+            };
+            try {
+                const res = await fetch(`/api/v1/products/${productId}/restock`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify(data) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+                showToast('Product restocked', 'success');
+                closeRestockModal();
+                document.getElementById('restock-form').reset();
+                loadProducts();
+            } catch(err) { showToast(err.message, 'error'); }
+        });
+
+        function closeAddProductModal() { document.getElementById('add-product-modal').classList.remove('active'); }
+        document.getElementById('add-product-btn').addEventListener('click', async () => {
+            const res = await fetch('/api/v1/categories/', { headers: { 'Authorization': `Bearer ${token}` }});
+            const cats = await res.json();
+            const sel = document.getElementById('product-category');
+            sel.innerHTML = cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            document.getElementById('add-product-modal').classList.add('active');
+        });
+        document.getElementById('add-product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('product-name').value.trim(),
+                category_id: parseInt(document.getElementById('product-category').value),
+                barcode: document.getElementById('product-barcode').value || null,
+                pct_code: document.getElementById('product-pct').value || null,
+                batch_number: document.getElementById('product-batch').value || null,
+                buying_price: parseFloat(document.getElementById('product-buying-price').value),
+                quantity: parseInt(document.getElementById('product-quantity').value),
+                expiry_date: document.getElementById('product-expiry').value
+            };
+            try {
+                const res = await fetch('/api/v1/products/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify(data) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+                showToast('Product added successfully', 'success');
+                closeAddProductModal();
+                document.getElementById('add-product-form').reset();
+                loadProducts();
+            } catch(err) { showToast(err.message, 'error'); }
+        });
+
+        function closeExpiryModal() { document.getElementById('expiry-modal').classList.remove('active'); }
+        document.getElementById('expiry-overview-btn').addEventListener('click', async () => {
+            const modal = document.getElementById('expiry-modal'); const body = document.getElementById('expiry-modal-body');
+            body.innerHTML = '<p style="color:var(--text-muted);">Loading expiry data...</p>'; modal.classList.add('active');
+            try {
+                const res = await fetch('/api/v1/batches/?order_by=expiry_date&limit=500', { headers: { 'Authorization': `Bearer ${token}` }});
+                if (!res.ok) throw new Error('Failed');
+                const batches = await res.json();
+                if (batches.length === 0) { body.innerHTML = '<p style="text-align:center; padding:30px; color:var(--text-muted);">No batches found.</p>'; return; }
+                let html = `<table class="batch-table"><thead><tr><th>Product</th><th>Batch #</th><th>Qty</th><th>Expiry Date</th><th>Buying Price</th></tr></thead><tbody>`;
+                batches.forEach(b => {
+                    const exp = new Date(b.expiry_date).toLocaleDateString('en-US'); const today = new Date(); const expObj = new Date(b.expiry_date);
+                    let style = ''; if (expObj < today) style = 'color:var(--danger); font-weight:600;'; else if ((expObj - today)/(1000*60*60*24) <= 3) style = 'color:var(--warning); font-weight:600;';
+                    html += `<tr style="${style}"><td>${escapeHtml(b.product_name)}</td><td>${escapeHtml(b.batch_number)}</td><td>${b.quantity_remaining}</td><td>${exp}</td><td>PKR ${parseFloat(b.buying_price).toFixed(2)}</td></tr>`;
+                }); html += `</tbody></table>`; body.innerHTML = html;
+            } catch(e) { body.innerHTML = '<p style="color:var(--danger);">Failed to load expiry data.</p>'; }
+        });
+
+        function closeCategoriesModal() { document.getElementById('categories-modal').classList.remove('active'); }
+        async function loadCategoriesForManagement() {
+            const tbody = document.getElementById('categories-tbody');
+            tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:20px;">Loading...</td></tr>';
+            try {
+                const res = await fetch('/api/v1/categories/', { headers: { 'Authorization': `Bearer ${token}` }});
+                if (!res.ok) throw new Error('Failed');
+                const cats = await res.json();
+                if (cats.length === 0) { tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:20px;">No categories found.</td></tr>'; return; }
+                tbody.innerHTML = cats.map(c => `
+                    <tr><td><input type="text" value="${escapeHtml(c.name)}" data-id="${c.id}" class="cat-name-input" style="background:transparent; border:none; border-bottom:1px solid var(--text-muted); color:var(--text); width:80%;"></td>
+                        <td><button class="quick-action-btn btn-small update-cat-btn" data-id="${c.id}"><i class="fas fa-save"></i></button> <button class="quick-action-btn btn-small delete-cat-btn" data-id="${c.id}" style="color:var(--danger);"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+            } catch (err) { tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:20px;">Error loading categories</td></tr>'; }
+        }
+        document.getElementById('categories-tbody').addEventListener('click', async (e) => {
+            const btn = e.target.closest('button'); if (!btn) return; const id = btn.dataset.id;
+            if (btn.classList.contains('update-cat-btn')) {
+                const input = document.querySelector(`.cat-name-input[data-id="${id}"]`); const newName = input.value.trim();
+                if (!newName) return showToast('Name cannot be empty', 'error');
+                try {
+                    const res = await fetch(`/api/v1/categories/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ name: newName }) });
+                    if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Update failed'); }
+                    showToast('Category updated', 'success'); loadCategoriesForManagement(); loadCategoriesFilter();
+                } catch (err) { showToast(err.message, 'error'); }
+            } else if (btn.classList.contains('delete-cat-btn')) {
+                const confirmed = await customConfirm('Delete this category?'); if (!confirmed) return;
+                try {
+                    const res = await fetch(`/api/v1/categories/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }});
+                    if (!res.ok) { const text = await res.text(); let msg; try { const err = JSON.parse(text); msg = err.detail || text; } catch { msg = text; } throw new Error(msg); }
+                    showToast('Category deleted', 'success'); loadCategoriesForManagement(); loadCategoriesFilter();
+                } catch (err) { showToast(err.message, 'error'); }
+            }
+        });
+        document.getElementById('manage-categories-btn').addEventListener('click', () => { document.getElementById('categories-modal').classList.add('active'); loadCategoriesForManagement(); });
+        document.getElementById('add-category-btn').addEventListener('click', async () => {
+            const name = document.getElementById('new-category-name').value.trim(); if (!name) return showToast('Enter a name', 'error');
+            try {
+                const res = await fetch('/api/v1/categories/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ name, description: '' }) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Failed'); }
+                showToast('Category added', 'success'); document.getElementById('new-category-name').value = ''; loadCategoriesForManagement(); loadCategoriesFilter();
+            } catch (err) { showToast(err.message, 'error'); }
+        });
+
+        async function downloadReport(format) {
+            try {
+                const res = await fetch('/api/v1/reports/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ report_type: "inventory", export_format: format }) });
+                if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Download failed'); }
+                const blob = await res.blob(); const url = window.URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `inventory_report.${format === 'pdf' ? 'pdf' : 'xlsx'}`; document.body.appendChild(a); a.click(); document.body.removeChild(a); window.URL.revokeObjectURL(url);
+            } catch(err) { showToast(err.message, 'error'); }
+        }
+        document.getElementById('download-pdf-btn').onclick = () => downloadReport('pdf');
+        document.getElementById('download-excel-btn').onclick = () => downloadReport('excel');
+
+        document.getElementById('search-input').addEventListener('input', debounce(loadProducts, 300));
+        document.getElementById('category-filter').addEventListener('change', loadProducts);
+        function debounce(fn, ms) { let t; return function(...args) { clearTimeout(t); t = setTimeout(() => fn.apply(this, args), ms); }; }
+
+        document.getElementById('product-modal').addEventListener('click', function(e) { if (e.target === this) closeViewModal(); });
+        document.getElementById('add-product-modal').addEventListener('click', function(e) { if (e.target === this) closeAddProductModal(); });
+        document.getElementById('restock-modal').addEventListener('click', function(e) { if (e.target === this) closeRestockModal(); });
+        document.getElementById('expiry-modal').addEventListener('click', function(e) { if (e.target === this) closeExpiryModal(); });
+        document.getElementById('categories-modal').addEventListener('click', function(e) { if (e.target === this) closeCategoriesModal(); });
+
+        document.addEventListener('DOMContentLoaded', () => { loadUserInfo(); loadCategoriesFilter(); loadProducts(); initNotificationBell(); });
+    </script>
+</body>
+</html>

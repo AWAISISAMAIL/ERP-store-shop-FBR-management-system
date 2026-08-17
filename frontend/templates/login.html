@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ shop_name }} - Login</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <h2>{{ shop_name }}</h2>
+            <p class="login-sub">Enter your credentials</p>
+            <div id="error-message" class="alert alert-danger" style="display:none;"></div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+            <p style="text-align:center; margin-top:20px;">
+                <a href="#" id="show-reset-form" style="color: var(--gold); text-decoration: none; font-weight: 500;">Forgot Password?</a>
+            </p>
+
+            <!-- Forgot Password Form (hidden by default) -->
+            <div id="reset-section" style="display:none; margin-top:25px;">
+                <hr style="border-color: rgba(255,255,255,0.1); margin-bottom:20px;">
+                <h3 style="color: var(--gold); text-align:center; margin-bottom:20px;">Reset Password</h3>
+                <div id="reset-error" class="alert alert-danger" style="display:none;"></div>
+                <div id="reset-success" class="alert alert-success" style="display:none;"></div>
+                <form id="reset-form">
+                    <div class="form-group">
+                        <label for="reset-username">Username</label>
+                        <input type="text" id="reset-username" required placeholder="Your username">
+                    </div>
+                    <div class="form-group">
+                        <label for="master-key">Master Key</label>
+                        <input type="password" id="master-key" required placeholder="Enter master key (contact admin)">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-password">New Password</label>
+                        <input type="password" id="new-password" required placeholder="New password">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Reset Password</button>
+                </form>
+                <p style="text-align:center; margin-top:10px;">
+                    <a href="#" id="show-login-form" style="color: var(--text-muted);">Back to Login</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="footer">
+        Designed & Maintained by Awais Ismail | Powered by Zenvora AI
+    </div>
+
+    <script>
+        // Login form
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.style.display = 'none';
+
+            try {
+                const formData = new URLSearchParams();
+                formData.append('username', username);
+                formData.append('password', password);
+
+                const response = await fetch('/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || 'Login failed');
+                }
+
+                const data = await response.json();
+                localStorage.setItem('access_token', data.access_token);
+                const payload = JSON.parse(atob(data.access_token.split('.')[1]));
+                localStorage.setItem('user_role', payload.role);
+                window.location.href = '/dashboard';
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.style.display = 'block';
+            }
+        });
+
+        // Toggle forgot password form
+        document.getElementById('show-reset-form').addEventListener('click', (e) => {
+            e.preventDefault();
+            document.getElementById('reset-section').style.display = 'block';
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('reset-error').style.display = 'none';
+            document.getElementById('reset-success').style.display = 'none';
+        });
+
+        document.getElementById('show-login-form').addEventListener('click', (e) => {
+            e.preventDefault();
+            document.getElementById('reset-section').style.display = 'none';
+        });
+
+        // Reset form
+        document.getElementById('reset-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('reset-username').value;
+            const master_key = document.getElementById('master-key').value;
+            const new_password = document.getElementById('new-password').value;
+            const errorDiv = document.getElementById('reset-error');
+            const successDiv = document.getElementById('reset-success');
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/v1/auth/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: username,
+                        master_key: master_key,
+                        new_password: new_password
+                    })
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || 'Reset failed');
+                }
+
+                successDiv.textContent = 'Password reset successful! You can now login.';
+                successDiv.style.display = 'block';
+                document.getElementById('reset-username').value = '';
+                document.getElementById('master-key').value = '';
+                document.getElementById('new-password').value = '';
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
